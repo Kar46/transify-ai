@@ -1,36 +1,153 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Transify — Real-Time LLM Chat Translator
 
-## Getting Started
+Transify is a Chrome extension that translates messages in real-time across **7 messaging platforms** using LLM-powered translation (Groq + Llama 3.3 70B).
 
-First, run the development server:
+## Supported Platforms
+
+| Platform | URL |
+|---|---|
+| WhatsApp Web | web.whatsapp.com |
+| Telegram Web | web.telegram.org |
+| Discord | discord.com |
+| Slack | slack.com / app.slack.com |
+| Microsoft Teams | teams.microsoft.com / teams.cloud.microsoft |
+| Messenger | messenger.com / www.messenger.com |
+| Instagram DMs | www.instagram.com |
+
+## Features
+
+- **Double-click** any message to translate it
+- **Auto-translate** incoming and outgoing messages
+- **Emotion/tone control** — happy, formal, sarcastic, romantic, and more
+- **Grammatical gender** — masculine, feminine, neutral
+- **Inline syntax** — type `hello [happy][feminine]` to override tone & gender per message
+- **Floating widget** — drag anywhere, click to toggle
+- **Translation popup** — copy or insert translated text
+- **Keyboard shortcut** — `Ctrl+Shift+T` to toggle translation
+- **100-entry LRU cache** — no repeated API calls
+- **SPA navigation detection** — works across Discord/Slack/Teams channel switches
+
+## Prerequisites
+
+- **Node.js 18+**
+- **Groq API key** — get one free at [console.groq.com](https://console.groq.com)
+- **Vercel account** (for production deployment)
+
+## Local Development
+
+### 1. Next.js Backend
 
 ```bash
+# Install dependencies
+npm install
+
+# Create .env.local with your Groq API key
+cp .env.example .env.local
+# Edit .env.local and add your GROQ_API_KEY
+
+# Start the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The API server runs at `http://localhost:3000`. The translation endpoint is `POST /api/translate`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Chrome Extension
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cd extension
 
-## Learn More
+# Install dependencies
+npm install
 
-To learn more about Next.js, take a look at the following resources:
+# Create .env with local API URL
+cp .env.example .env
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Start WXT dev mode (opens Chrome with the extension loaded)
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+WXT will automatically open a Chrome instance with the extension loaded. The extension calls `http://localhost:3000/api/translate` by default.
 
-## Deploy on Vercel
+### Loading the Unpacked Extension Manually
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+If you prefer to load the extension manually instead of using `npm run dev`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Build the extension: `cd extension && npm run build`
+2. Open Chrome → `chrome://extensions`
+3. Enable **Developer mode** (top-right toggle)
+4. Click **Load unpacked**
+5. Select `extension/.output/chrome-mv3`
+
+## Production Deployment
+
+### 1. Deploy Backend to Vercel
+
+```bash
+# From the root directory
+vercel
+
+# Set the environment variable
+vercel env add GROQ_API_KEY
+# Paste your Groq API key when prompted
+```
+
+Your backend will be available at `https://your-app.vercel.app`.
+
+### 2. Update Extension API URL
+
+Edit `extension/.env`:
+
+```
+VITE_API_URL=https://your-app.vercel.app
+```
+
+Also update the `host_permissions` in `extension/wxt.config.ts` — replace `https://your-app.vercel.app/*` with your actual Vercel URL.
+
+### 3. Build the Extension
+
+```bash
+cd extension
+npm run zip
+```
+
+This creates a `.zip` file in `extension/.output/` ready for submission.
+
+### 4. Chrome Web Store Submission
+
+1. Go to [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole)
+2. Click **New Item**
+3. Upload the `.zip` file from `extension/.output/`
+4. Fill in the listing details (name, description, screenshots)
+5. Submit for review
+
+## Architecture
+
+```
+transify/
+├── app/
+│   └── api/
+│       └── translate/
+│           └── route.ts          # Next.js API route → Groq API
+├── extension/
+│   ├── entrypoints/
+│   │   ├── background.ts        # Service worker (message routing)
+│   │   ├── content.ts           # Content script (DOM manipulation)
+│   │   └── popup/
+│   │       ├── index.html        # Popup entry point
+│   │       ├── main.tsx          # React root
+│   │       └── App.tsx           # Popup UI component
+│   ├── assets/
+│   │   └── content.css           # Injected styles
+│   ├── public/
+│   │   └── icon*.png             # Extension icons
+│   ├── wxt.config.ts             # WXT + Manifest V3 config
+│   └── package.json
+├── .env.example
+├── next.config.ts
+├── package.json
+└── README.md
+```
+
+## Developed By
+
+**Karam Sayed** and **Faizan Shaikh**
