@@ -1,0 +1,24 @@
+# Environment / Secrets ^_~
+.env
+.env.local
+.env.example
+.env*.local
+
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+tsconfig.tsbuildinfo
+extension/.output/
+extension/.wxt/
+extension/node_modules/
+
+# Reference files (contain hardcoded API keys)
+llm_based_transify_extracted/
+llm based transify.zip
+*.zip
+
+# Documentation
+README.md
+walkthrough.md
